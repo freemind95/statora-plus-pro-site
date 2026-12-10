@@ -39,10 +39,16 @@ footer{border-top:1px solid var(--line);padding:28px 0 34px;color:#7b8799;font-s
 .feature-arrow-next{right:0}
 #feature-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 #feature-cards .feature-card[hidden]{display:none!important}
-#feature-cards .feature-card{animation:featureFade .35s ease both}
-@keyframes featureFade{from{opacity:.45;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+#feature-cards .feature-card{will-change:opacity,transform}
+#feature-cards .feature-card.feature-enter-next{animation:featureEnterNext .72s cubic-bezier(.22,.75,.25,1) both}
+#feature-cards .feature-card.feature-enter-prev{animation:featureEnterPrev .72s cubic-bezier(.22,.75,.25,1) both}
+@keyframes featureEnterNext{from{opacity:.35;transform:translate3d(34px,0,0) scale(.985);filter:blur(2px)}to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
+@keyframes featureEnterPrev{from{opacity:.35;transform:translate3d(-34px,0,0) scale(.985);filter:blur(2px)}to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
+.feature-arrow{transition:background .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease}
+.feature-arrow-prev:hover{transform:translate(-2px,-50%)}
+.feature-arrow-next:hover{transform:translate(2px,-50%)}
 @media(max-width:700px){.feature-carousel{padding:0 44px}#feature-cards{grid-template-columns:1fr}.feature-arrow{width:36px;height:36px}}
-@media(prefers-reduced-motion:reduce){#feature-cards .feature-card{animation:none}}
+@media(prefers-reduced-motion:reduce){#feature-cards .feature-card{animation:none!important;filter:none!important;transform:none!important}}
 
 </style>
 </head>
@@ -554,6 +560,8 @@ function setPricingCurrency(currency) {
  let paused = false;
  const visibleCount = () => window.matchMedia('(max-width: 700px)').matches ? 1 : 3;
 
+ let motionDirection = 1;
+ let shouldAnimate = false;
  function render() {
    const count = visibleCount();
    const visibleIndexes = Array.from({length: count}, (_, offset) => (firstIndex + offset) % cards.length);
@@ -561,7 +569,13 @@ function setPricingCurrency(currency) {
      const position = visibleIndexes.indexOf(index);
      card.hidden = position === -1;
      card.style.order = position === -1 ? '' : String(position);
+     card.classList.remove('feature-enter-next', 'feature-enter-prev');
+     if (position !== -1 && shouldAnimate) {
+       void card.offsetWidth;
+       card.classList.add(motionDirection > 0 ? 'feature-enter-next' : 'feature-enter-prev');
+     }
    });
+   shouldAnimate = false;
    pageLabel.textContent = `Features ${visibleIndexes.map(i => i + 1).join(', ')} of 7`;
  }
 
@@ -576,12 +590,16 @@ function setPricingCurrency(currency) {
    if (!paused && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
      timer = window.setInterval(() => {
        firstIndex = (firstIndex + 1) % cards.length;
+       motionDirection = 1;
+       shouldAnimate = true;
        render();
      }, 5000);
    }
  }
  function move(step) {
    firstIndex = (firstIndex + step + cards.length) % cards.length;
+   motionDirection = step;
+   shouldAnimate = true;
    render();
    startTimer();
  }
